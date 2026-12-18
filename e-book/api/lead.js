@@ -15,6 +15,11 @@ module.exports = async function handler(req, res) {
   if (get('website',200) || get('honeypot',200)) return res.status(400).json({ok:false,message:'Não foi possível validar o formulário.'});
   const data = { nome:get('nome',120), email:get('email',254), empresa:get('empresa',160), cargo:get('cargo',120) };
   if (data.nome.length < 2 || data.empresa.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) return res.status(400).json({ok:false,message:'Confira os campos obrigatórios e o e-mail.'});
+  if (Object.prototype.hasOwnProperty.call(body, 'telefone')) {
+    const telefone = typeof body.telefone === 'string' ? body.telefone.trim() : '';
+    if (telefone.length > 30 || !/^\+?(?:[\s().-]*[0-9]){10,15}$/.test(telefone)) return res.status(400).json({ok:false,message:'Informe um telefone válido com DDD.'});
+    data.telefone = telefone;
+  }
   for (const key of ['utm_source','utm_medium','utm_campaign','utm_term','utm_content','utm_id','gclid','gbraid','wbraid','fbclid','msclkid']) data[key] = get(key,500);
   data.pagina_url = get('pagina_url',2048); data.referrer = get('referrer',2048); data.origem = 'LP e-BEF'; data.lp_variant = 'A'; try { if (/^\/(?:e-book\/)?a-b(?:\/|$|\.html)/.test(new URL(data.pagina_url).pathname)) data.lp_variant = 'B'; } catch (_) {} data.data_envio = new Date().toISOString();
   const webhook = process.env.BPO_EBEF_LEAD_WEBHOOK_URL || 'https://hook.us1.make.celonis.com/diu5bnlt7kholn8ni5q8kchxeie777zb';
